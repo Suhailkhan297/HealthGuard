@@ -14,6 +14,7 @@ export default function Register() {
   const [tempData, setTempData] = useState(null)
   const [timer, setTimer] = useState(0)
   const [loading, setLoading] = useState(false)
+  console.log('API Base URL:', API_BASE_URL)
 
   const startTimer = () => {
     setTimer(60)
