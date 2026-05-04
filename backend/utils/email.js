@@ -1,32 +1,29 @@
 const nodemailer = require('nodemailer');
 
-const sendEmail = async (options) => {
+const sendEmail = async ({ email, subject, message }) => {
   try {
     const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 587,          // ✅ FIXED
-      secure: false,      // ✅ FIXED
+      host: "smtp-relay.brevo.com",
+      port: 587,
+      secure: false,
       auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS
       }
     });
 
-    const mailOptions = {
-      from: `"HealthGuard" <${process.env.EMAIL_USER}>`,
-      to: options.email,
-      subject: options.subject,
-      text: options.message,
-      html: options.html || `<p>${options.message}</p>`,
-    };
+    await transporter.sendMail({
+      from: `"HealthGuard" <${process.env.SMTP_USER}>`,
+      to: email,
+      subject: subject,
+      text: message,
+      html: `<p>${message}</p>`
+    });
 
-    const info = await transporter.sendMail(mailOptions);
-
-    console.log('✅ Email sent:', info.response);
-    return info;
+    console.log("✅ Email sent");
 
   } catch (error) {
-    console.error('❌ Email sending failed:', error);
+    console.error("❌ Email failed:", error);
     throw error;
   }
 };

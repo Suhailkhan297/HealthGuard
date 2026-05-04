@@ -19,10 +19,14 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-key-change-in-pr
 router.post('/send-otp', async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email) return res.status(400).json({ success: false, message: 'Email required' });
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email required' });
+    }
+
+    const normalizedEmail = email.toLowerCase();
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({ success: false, message: 'Email already registered' });
     }
@@ -32,27 +36,45 @@ router.post('/send-otp', async (req, res) => {
 
     // Save to DB
     const otpDoc = new Otp({
-      email: email.toLowerCase(),
+      email: normalizedEmail,
       otp: otpCode,
       purpose: 'registration',
-      expiresAt: new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000)
     });
+
     await otpDoc.save();
 
     // Send email
     try {
       await sendEmail({
-        email: email.toLowerCase(),
+        email: normalizedEmail,
         subject: 'Your Verification Code',
         message: `Your verification code is ${otpCode}. It expires in 5 minutes.`
       });
-      res.json({ success: true, message: 'OTP sent to your email' });
+
+      // ✅ SUCCESS RESPONSE (missing before)
+      return res.json({
+        success: true,
+        message: 'OTP sent successfully'
+      });
+
     } catch (emailErr) {
+      // rollback OTP if email fails
+      await Otp.deleteOne({ _id: otpDoc._id });
+
       console.error('Email send error:', emailErr);
-      res.status(500).json({ success: false, message: 'Failed to send OTP email' });
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send OTP email'
+      });
     }
+
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error' });
+    console.error('Server error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
   }
 });
 
@@ -84,26 +106,26 @@ router.post('/register', async (req, res) => {
 
     // Validate required fields
     if (!name || !email || !password || !role) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Please provide all required fields: name, email, password, role' 
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide all required fields: name, email, password, role'
       })
     }
 
     // Validate role
     if (!['patient', 'doctor'].includes(role)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Role must be either "patient" or "doctor"' 
+      return res.status(400).json({
+        success: false,
+        message: 'Role must be either "patient" or "doctor"'
       })
     }
 
     // Check if user already exists
     const existingUser = await User.findOne({ email: email.toLowerCase() })
     if (existingUser) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Email already registered' 
+      return res.status(400).json({
+        success: false,
+        message: 'Email already registered'
       })
     }
 
@@ -113,7 +135,7 @@ router.post('/register', async (req, res) => {
       purpose: 'registration',
       verified: true
     });
-    
+
     // We only enforce OTP in production or if the user specifically asked for it. 
     // We should enforce it now as per requirements.
     if (!verifiedOtp) {
@@ -156,18 +178,18 @@ router.post('/register', async (req, res) => {
 
   } catch (error) {
     console.error('Register error:', error)
-    
+
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map(err => err.message)
-      return res.status(400).json({ 
-        success: false, 
-        message: messages.join(', ') 
+      return res.status(400).json({
+        success: false,
+        message: messages.join(', ')
       })
     }
 
-    res.status(500).json({ 
-      success: false, 
-      message: 'Server error during registration' 
+    res.status(500).json({
+      success: false,
+      message: 'Server error during registration'
     })
   }
 })
@@ -181,43 +203,43 @@ router.post('/login', async (req, res) => {
 
     // Validate required fields
     if (!email || !password || !role) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Please provide email, password, and role' 
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide email, password, and role'
       })
     }
 
     // Validate role
     if (!['patient', 'doctor'].includes(role)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Role must be either "patient" or "doctor"' 
+      return res.status(400).json({
+        success: false,
+        message: 'Role must be either "patient" or "doctor"'
       })
     }
 
     // Find user by email
     const user = await User.findOne({ email: email.toLowerCase() })
     if (!user) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid email or password' 
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
       })
     }
 
     // Check if role matches
     if (user.role !== role) {
-      return res.status(401).json({ 
-        success: false, 
-        message: `Invalid credentials for ${role} login` 
+      return res.status(401).json({
+        success: false,
+        message: `Invalid credentials for ${role} login`
       })
     }
 
     // Compare password
     const isMatch = await user.comparePassword(password)
     if (!isMatch) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Invalid email or password' 
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
       })
     }
 
@@ -240,9 +262,9 @@ router.post('/login', async (req, res) => {
 
   } catch (error) {
     console.error('Login error:', error)
-    res.status(500).json({ 
-      success: false, 
-      message: 'Server error during login' 
+    res.status(500).json({
+      success: false,
+      message: 'Server error during login'
     })
   }
 })
@@ -253,11 +275,11 @@ router.post('/login', async (req, res) => {
 router.get('/verify', async (req, res) => {
   try {
     const token = req.headers.authorization?.split(' ')[1]
-    
+
     if (!token) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'No token provided' 
+      return res.status(401).json({
+        success: false,
+        message: 'No token provided'
       })
     }
 
@@ -265,9 +287,9 @@ router.get('/verify', async (req, res) => {
     const user = await User.findById(decoded.id)
 
     if (!user) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'User not found' 
+      return res.status(401).json({
+        success: false,
+        message: 'User not found'
       })
     }
 
@@ -280,9 +302,9 @@ router.get('/verify', async (req, res) => {
     })
 
   } catch (error) {
-    res.status(401).json({ 
-      success: false, 
-      message: 'Invalid token' 
+    res.status(401).json({
+      success: false,
+      message: 'Invalid token'
     })
   }
 })
