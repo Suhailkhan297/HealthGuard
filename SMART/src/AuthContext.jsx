@@ -1,12 +1,12 @@
 import React, { createContext, useState, useContext, useEffect } from 'react'
+import { API_BASE_URL } from './apiConfig'
 
 // Auth Context
 export const AuthContext = createContext()
 export const useAuth = () => useContext(AuthContext)
 
-// API Base URL - change if your backend runs on different port
-// API Base URL - matching your browser's localhost
-const API_URL = 'http://localhost:5001/api/auth'
+// API Base URL
+const API_URL = `${API_BASE_URL}/api/auth`
 
 
 

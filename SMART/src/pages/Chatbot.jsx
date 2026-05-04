@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 
-const API = '/api'
+import { API_BASE_URL } from '../apiConfig'
+
+const API = `${API_BASE_URL}/api`
 
 const QUICK = [
   { text: 'What is BMI?', icon: '⚖️' },

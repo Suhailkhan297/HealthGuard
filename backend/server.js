@@ -66,7 +66,9 @@ io.on('connection', (socket) => {
 // =====================
 
 // CORS - allow frontend to communicate
-app.use(cors())
+app.use(cors({
+  origin: "https://health-guard-eight.vercel.app"
+}))
 
 // Logger for debugging
 app.use((req, res, next) => {
