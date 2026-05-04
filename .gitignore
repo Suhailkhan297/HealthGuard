@@ -70,3 +70,4 @@ temp/
 # package-lock.json
 # yarn.lock
 .venv/
+health_lifestyle_dataset.csv.xls
