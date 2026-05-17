@@ -123,52 +123,6 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // =====================
-  // OTP FUNCTIONS
-  // =====================
-  const sendOtp = async (email) => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`${API_URL}/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await response.json();
-      if (!data.success) {
-        addToast(data.message || 'Failed to send OTP', 'err');
-      }
-      return data.success;
-    } catch (error) {
-      console.error('Send OTP error:', error);
-      addToast('Unable to connect to server. Please try again.', 'err');
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const verifyOtp = async (email, otp) => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`${API_URL}/verify-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp })
-      });
-      const data = await response.json();
-      if (!data.success) {
-        addToast(data.message || 'Invalid or expired OTP', 'err');
-      }
-      return data.success;
-    } catch (error) {
-      console.error('Verify OTP error:', error);
-      addToast('Unable to connect to server. Please try again.', 'err');
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // =====================
   // REGISTER - Patient
@@ -267,7 +221,7 @@ export function AuthProvider({ children }) {
     const updatedDoc = { ...doctor, ...newData }
     setDoctor(updatedDoc)
     sessionStorage.setItem('shs_doc', JSON.stringify(updatedDoc))
-    
+
     // Also save to shs_doctors list so patients can see the updated doctor
     const doctorsList = JSON.parse(localStorage.getItem('shs_doctors') || '[]')
     const existingIndex = doctorsList.findIndex(d => d.email === doctor.email)
@@ -309,8 +263,6 @@ export function AuthProvider({ children }) {
     removeToast,
     login,
     loginDoctor,
-    sendOtp,
-    verifyOtp,
     register,
     registerDoctor,
     logout,

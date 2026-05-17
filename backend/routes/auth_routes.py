@@ -1,75 +1,14 @@
 from flask import Blueprint, request, jsonify, redirect, url_for
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from models.user import User
-from models.otp import Otp
-from utils.email_utils import send_email
 import datetime
 import os
 import traceback
 from authlib.integrations.flask_client import OAuth
 
-
 auth_bp = Blueprint('auth', __name__)
 
 # JWT Secret is handled by Flask-JWT-Extended config in app.py
-
-@auth_bp.route('/send-otp', methods=['POST'])
-def send_otp():
-    try:
-        data = request.get_json()
-        email = data.get('email')
-        if not email:
-            return jsonify({"success": False, "message": "Email required"}), 400
-
-        normalized_email = email.lower()
-
-        # Check if user already exists
-        if User.objects(email=normalized_email).first():
-            return jsonify({"success": False, "message": "Email already registered"}), 400
-
-        # Generate OTP
-        otp_code = Otp.generate_otp()
-
-        # Save to DB
-        otp_doc = Otp(
-            email=normalized_email,
-            otp=otp_code,
-            purpose='registration',
-            expires_at=datetime.datetime.utcnow() + datetime.timedelta(minutes=5)
-        )
-        otp_doc.save()
-
-        # Send email
-        if send_email(normalized_email, "Your Verification Code", f"Your verification code is {otp_code}. It expires in 5 minutes."):
-            return jsonify({"success": True, "message": "OTP sent successfully"})
-        else:
-            otp_doc.delete()
-            return jsonify({"success": False, "message": "Failed to send OTP email"}), 500
-
-    except Exception as e:
-        print(f"Server error: {e}")
-        return jsonify({"success": False, "message": "Server error"}), 500
-
-@auth_bp.route('/verify-otp', methods=['POST'])
-def verify_otp():
-    try:
-        data = request.get_json()
-        email = data.get('email')
-        otp = data.get('otp')
-        
-        if not email or not otp:
-            return jsonify({"success": False, "message": "Email and OTP required"}), 400
-
-        valid_otp = Otp.find_valid_otp(email, otp, 'registration')
-        if not valid_otp:
-            return jsonify({"success": False, "message": "Invalid or expired OTP"}), 400
-
-        valid_otp.verified = True
-        valid_otp.save()
-
-        return jsonify({"success": True, "message": "OTP verified successfully"})
-    except Exception as e:
-        return jsonify({"success": False, "message": "Server error"}), 500
 
 @auth_bp.route('/register', methods=['POST'])
 def register():
@@ -91,13 +30,6 @@ def register():
 
         if User.objects(email=normalized_email).first():
             return jsonify({"success": False, "message": "Email already registered"}), 400
-
-        # Verify OTP
-        verified_otp = Otp.objects(email=normalized_email, purpose='registration', verified=True).first()
-        if not verified_otp:
-            return jsonify({"success": False, "message": "Email not verified. Please verify OTP first."}), 400
-
-        verified_otp.delete()
 
         user = User(
             name=name,
@@ -123,6 +55,7 @@ def register():
     except Exception as e:
         print(f"Register error: {e}")
         return jsonify({"success": False, "message": "Server error during registration"}), 500
+
 
 @auth_bp.route('/login', methods=['POST'])
 def login():
