@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 
 import { API_BASE_URL } from '../apiConfig'
 
-const API = `${API_BASE_URL}/api`
+const API = API_BASE_URL;
 
 const initialForm = {
   age: '', gender: 'male', weight: '', height: '',
@@ -35,8 +35,9 @@ export default function Predict() {
       if (data.error) { setError(data.error); setLoading(false); return }
       setResult(data)
     } catch {
-      setError('Cannot reach the backend server. Please ensure Flask is running on port 5000.')
+      setError('Cannot reach the backend server. Please ensure the API backend is online.')
     }
+
     setLoading(false)
   }
 
@@ -289,43 +290,35 @@ export default function Predict() {
         </div>
         
         <div className="external-links-grid">
-          {/* Card 1: Skin Cancer */}
-          <a href="#" className="ext-card card-blue-red">
-            <div className="ext-icon">🔬</div>
-            <h4 className="ext-title">Skin Cancer Prediction</h4>
-            <p className="ext-desc">Advanced dermatological analysis for early detection of skin conditions.</p>
-            <div className="ext-badge">Live Module</div>
+          {/* Card 1: Heart Disease */}
+          <a href="https://cardiosense-sharvil.onrender.com" target="_blank" rel="noopener noreferrer" className="ext-card card-heart">
+            <div className="ext-icon">🫀</div>
+            <h4 className="ext-title">Heart Disease Prediction</h4>
+            <p className="ext-desc">Advanced AI model for accurate cardiovascular health diagnostics and risk profiling.</p>
+            <div className="ext-badge">Open Predictor ↗</div>
           </a>
           
-          {/* Card 2: Heart Disease */}
-          <a href="#" className="ext-card card-blue-red">
-            <div className="ext-icon">🫀</div>
-            <h4 className="ext-title">Heart Disease Analysis</h4>
-            <p className="ext-desc">Comprehensive cardiovascular risk profiling and structural heart health.</p>
-            <div className="ext-badge">Live Module</div>
+          {/* Card 2: Bone Healing */}
+          <a href="https://bone-healing-analysis.vercel.app/" target="_blank" rel="noopener noreferrer" className="ext-card card-bone">
+            <div className="ext-icon">🦴</div>
+            <h4 className="ext-title">AI-based Monitor for Bone Fracture Healing</h4>
+            <p className="ext-desc">Orthopaedic deep learning scanning for monitoring healing and recovery timelines.</p>
+            <div className="ext-badge">Open Monitor ↗</div>
           </a>
 
-          {/* Card 3: Placeholder */}
-          <div className="ext-card card-disabled">
-            <div className="ext-icon">🏥</div>
-            <h4 className="ext-title">Diabetes Management</h4>
-            <p className="ext-desc">AI-powered glucose tracking and insulin sensitivity predictions.</p>
-            <div className="ext-badge-soon">Coming Soon</div>
-          </div>
-
-          {/* Card 4: Placeholder */}
-          <div className="ext-card card-disabled">
-            <div className="ext-icon">🧬</div>
-            <h4 className="ext-title">Brain Tumor Detection</h4>
-            <p className="ext-desc">Neural network analysis of MRI scans for precise tumor localization.</p>
-            <div className="ext-badge-soon">Coming Soon</div>
-          </div>
+          {/* Card 3: Skin Cancer */}
+          <a href="https://handled-area-finished.ngrok-free.dev" target="_blank" rel="noopener noreferrer" className="ext-card card-skin">
+            <div className="ext-icon">🔬</div>
+            <h4 className="ext-title">Skin Cancer Detection</h4>
+            <p className="ext-desc">Dermatological deep-learning scanner for early detection and scan of skin lesions.</p>
+            <div className="ext-badge">Open Scanner ↗</div>
+          </a>
         </div>
 
         <style>{`
           .external-links-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 28px;
             padding: 10px;
           }
@@ -343,67 +336,99 @@ export default function Predict() {
             flex-direction: column;
             align-items: center;
             cursor: pointer;
+            overflow: hidden;
           }
           .ext-icon {
             font-size: 52px;
             margin-bottom: 24px;
-            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.1));
+            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.08));
             transition: transform 0.5s ease;
           }
           .ext-title {
-            font-size: 20px;
-            fontWeight: 800;
-            color: #1e293b;
+            font-size: 19px;
+            font-weight: 800;
+            color: #0f172a;
             margin-bottom: 12px;
             font-family: 'Bricolage Grotesque', sans-serif;
+            min-height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.3;
           }
           .ext-desc {
             font-size: 14px;
             color: #64748b;
             line-height: 1.6;
             margin-bottom: 24px;
+            flex-grow: 1;
           }
           .ext-badge {
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 800;
             text-transform: uppercase;
-            padding: 5px 12px;
+            padding: 6px 16px;
             border-radius: 99px;
-            background: #e0f2fe;
-            color: #0369a1;
-          }
-          .ext-badge-soon {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding: 5px 12px;
-            border-radius: 99px;
-            background: #f1f5f9;
-            color: #94a3b8;
+            transition: all 0.3s ease;
           }
           
-          .card-blue-red:hover {
-            transform: translateY(-15px) scale(1.02);
-            background: linear-gradient(135deg, #2563eb 0%, #dc2626 100%);
+          /* Heart Card Specific Hover style */
+          .card-heart {
+            border-top: 4px solid #ef4444;
+          }
+          .card-heart .ext-badge {
+            background: #fee2e2;
+            color: #dc2626;
+          }
+          .card-heart:hover {
+            transform: translateY(-12px) scale(1.02);
+            background: linear-gradient(135deg, #ff5e62 0%, #ff9966 100%);
             border-color: transparent;
-            box-shadow: 0 25px 50px rgba(37, 99, 235, 0.3);
-          }
-          .card-blue-red:hover .ext-title,
-          .card-blue-red:hover .ext-desc {
-            color: white;
-          }
-          .card-blue-red:hover .ext-icon {
-            transform: scale(1.2) rotate(5deg);
-          }
-          .card-blue-red:hover .ext-badge {
-            background: rgba(255,255,255,0.2);
-            color: white;
+            box-shadow: 0 20px 40px rgba(255, 94, 98, 0.35);
           }
           
-          .card-disabled {
-            opacity: 0.8;
-            filter: grayscale(0.5);
-            cursor: default;
+          /* Bone Fracture specific hover style */
+          .card-bone {
+            border-top: 4px solid #10b981;
+          }
+          .card-bone .ext-badge {
+            background: #d1fae5;
+            color: #059669;
+          }
+          .card-bone:hover {
+            transform: translateY(-12px) scale(1.02);
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border-color: transparent;
+            box-shadow: 0 20px 40px rgba(56, 239, 125, 0.35);
+          }
+          
+          /* Skin Cancer specific hover style */
+          .card-skin {
+            border-top: 4px solid #3b82f6;
+          }
+          .card-skin .ext-badge {
+            background: #dbeafe;
+            color: #2563eb;
+          }
+          .card-skin:hover {
+            transform: translateY(-12px) scale(1.02);
+            background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+            border-color: transparent;
+            box-shadow: 0 20px 40px rgba(0, 114, 255, 0.35);
+          }
+          
+          /* Unified Hover Effects */
+          .ext-card:hover .ext-title,
+          .ext-card:hover .ext-desc {
+            color: white !important;
+          }
+          .ext-card:hover .ext-icon {
+            transform: scale(1.25) rotate(5deg);
+          }
+          .ext-card:hover .ext-badge {
+            background: rgba(255, 255, 255, 0.25) !important;
+            color: white !important;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
           }
           
           .fade-up {

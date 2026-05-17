@@ -115,7 +115,7 @@ export default function Register() {
               <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
             </svg>
           </div>
-          Smart Healthcare System
+          HealthGuard
         </a>
       </nav>
 
@@ -127,7 +127,7 @@ export default function Register() {
           <div className="al-inner">
             <div className="al-brand">
               <div className="al-brand-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg></div>
-              <span className="al-brand-name">Smart Healthcare System</span>
+              <span className="al-brand-name">HealthGuard</span>
             </div>
             <h2 className="al-title">{role === 'patient' ? 'Start your health journey with us today' : 'Join our network of medical professionals'}</h2>
             <p className="al-desc">{role === 'patient' ? 'Create your free account and access world-class healthcare, specialist doctors, and a personalised wellness dashboard.' : 'Register to provide expert care, manage your professional schedule, and reach more patients.'}</p>
@@ -172,8 +172,25 @@ export default function Register() {
                   <label className="field-lbl">Specialization</label>
                   <div className="fi-wrap">
                     <div className="fi-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg></div>
-                    <select name="regSpec" className="input-field" style={{ border: 'none', background: 'transparent', paddingLeft: '0' }} required>
-                      <option value="">Select Specialty</option>
+                    <select name="regSpec" required style={{ 
+                      width: '100%', 
+                      background: 'var(--gray-50)', 
+                      border: '1.5px solid var(--gray-200)', 
+                      borderRadius: '10px', 
+                      padding: '0.7rem 2.5rem 0.7rem 2.5rem', 
+                      fontFamily: "'Nunito', sans-serif", 
+                      fontSize: '0.9rem', 
+                      color: 'var(--gray-900)', 
+                      outline: 'none', 
+                      transition: 'all 0.22s',
+                      cursor: 'pointer',
+                      appearance: 'none',
+                      backgroundImage: 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%2364748b\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><polyline points=\'6 9 12 15 18 9\'></polyline></svg>")',
+                      backgroundRepeat: 'no-repeat',
+                      backgroundPosition: 'right 12px center',
+                      backgroundSize: '16px'
+                    }}>
+                      <option value="" style={{ color: 'var(--gray-400)' }}>Select Specialty</option>
                       <option value="Cardiologist">Cardiologist</option>
                       <option value="Neurologist">Neurologist</option>
                       <option value="Dermatologist">Dermatologist</option>

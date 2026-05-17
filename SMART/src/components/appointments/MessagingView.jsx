@@ -19,10 +19,10 @@ export default function MessagingView({ user, addToast, externalSelectedDoc }) {
     return () => clearInterval(interval);
   }, [user]);
 
-  // Auto-scroll to latest message
+  // Auto-scroll to latest message only when message count or selected chat changes
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [allMessages]);
+  }, [allMessages.length, selectedChatEmail]);
 
   const chatDoctorsMap = {};
   allMessages.forEach(m => {
@@ -98,7 +98,7 @@ export default function MessagingView({ user, addToast, externalSelectedDoc }) {
   return (
     <div className="fade-up" style={{ display:'grid', gridTemplateColumns:'320px 1fr', gap:20, height:'calc(100vh - 160px)', background:T.surface, borderRadius:24, boxShadow:T.sh2, border:`1px solid ${T.border}`, overflow:'hidden' }}>
        {/* Chat List Sidebar */}
-       <div style={{ borderRight:`1px solid ${T.border}`, display:'flex', flexDirection:'column', background: 'rgba(248, 250, 252, 0.5)' }}>
+       <div style={{ borderRight:`1px solid ${T.border}`, display:'flex', flexDirection:'column', background: 'rgba(248, 250, 252, 0.5)', height:'100%', overflow:'hidden' }}>
           <div style={{ padding:'20px 16px', borderBottom:`1px solid ${T.border}` }}>
             <h3 style={{ fontSize:16, fontWeight:800, color:T.text, margin:'0 0 12px 0' }}>💬 Messages</h3>
             <input 
@@ -149,7 +149,7 @@ export default function MessagingView({ user, addToast, externalSelectedDoc }) {
        </div>
 
        {/* Chat Window */}
-       <div style={{ display:'flex', flexDirection:'column' }}>
+       <div style={{ display:'flex', flexDirection:'column', height:'100%', overflow:'hidden' }}>
           {activeChat ? (
             <>
               {/* Chat Header */}

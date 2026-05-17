@@ -160,8 +160,8 @@ footer{background:var(--blue-900);padding:1.8rem;text-align:center;}
 .fi-icon svg{width:15px;height:15px;fill:none;stroke:var(--gray-400);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s;}
 .fi-wrap input{width:100%;background:var(--gray-50);border:1.5px solid var(--gray-200);border-radius:10px;padding:.7rem 1rem .7rem 2.5rem;font-family:'Nunito',sans-serif;font-size:.9rem;color:var(--gray-900);outline:none;transition:all .22s;}
 .fi-wrap input::placeholder{color:var(--gray-400);}
-.fi-wrap input:focus{border-color:var(--blue-500);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.11);}
-.fi-wrap input:focus ~ .fi-icon svg{stroke:var(--blue-500);}
+.fi-wrap input:focus, .fi-wrap select:focus{border-color:var(--blue-500);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.11);}
+.fi-wrap input:focus ~ .fi-icon svg, .fi-wrap select:focus ~ .fi-icon svg{stroke:var(--blue-500);}
 .eye-btn{position:absolute;right:11px;background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;transition:opacity .2s;}
 .eye-btn:hover{opacity:.7;}
 .eye-btn svg{width:15px;height:15px;fill:none;stroke:var(--gray-400);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
@@ -296,11 +296,11 @@ footer{background:var(--blue-900);padding:1.8rem;text-align:center;}
 /* --- DASHBOARD LAYOUT -------------------------------------------- */
 .ds-layout{display:flex;height:100vh;overflow:hidden;background:#f1f5f9;}
 .ds-main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
-.ds-topbar{height:60px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;padding:0 1.8rem;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.06);}
-.ds-topbar-title{font-family:'Libre Baskerville',serif;font-size:1.1rem;font-weight:700;color:#0f172a;}
+.ds-topbar{height:60px;background:linear-gradient(90deg, #0c1f4a 0%, #133169 100%);border-bottom:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;padding:0 1.8rem;flex-shrink:0;box-shadow:0 4px 20px rgba(12,31,74,0.12);}
+.ds-topbar-title{font-family:'Libre Baskerville',serif;font-size:1.1rem;font-weight:700;color:#fff;}
 .ds-topbar-right{display:flex;align-items:center;gap:.75rem;}
-.ds-topbar-avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem;overflow:hidden;}
-.ds-topbar-name{font-weight:700;font-size:.87rem;color:#334155;}
+.ds-topbar-avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#93c5fd);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem;overflow:hidden;}
+.ds-topbar-name{font-weight:700;font-size:.87rem;color:#e0f2fe;}
 .ds-content{flex:1;overflow-y:auto;padding:1.6rem;}
 
 /* --- SIDEBAR ----------------------------------------------------- */

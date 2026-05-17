@@ -12,8 +12,16 @@ export default function ProfileView({ doctor, updateDoctor, addToast }) {
     slots: (doctor.slots || ["09:00 AM", "10:00 AM", "11:00 AM", "02:00 PM", "03:00 PM", "04:00 PM"]).join(", "),
   });
 
-  const [avail, setAvail] = useState(doctor.avail || {
+  const defaultAvail = {
     Mon: true, Tue: true, Wed: true, Thu: true, Fri: true, Sat: false, Sun: false
+  };
+
+  const [avail, setAvail] = useState(() => {
+    const docAv = doctor.avail;
+    if (docAv && typeof docAv === 'object' && Object.keys(docAv).length > 0) {
+      return { ...defaultAvail, ...docAv };
+    }
+    return defaultAvail;
   });
 
   const handleChange = (e) => {
@@ -34,8 +42,11 @@ export default function ProfileView({ doctor, updateDoctor, addToast }) {
 
   return (
     <div className="fade-up">
-      <h2 style={{ marginBottom: 20 }}>Profile Settings</h2>
-      <div className="card" style={{ padding: 32, background: 'white', borderRadius: '24px', boxShadow: '0 10px 25px rgba(0,0,0,0.05)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24 }}>
+        <span style={{ fontSize: 24 }}>⚙️</span>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0f172a', fontFamily: "'Bricolage Grotesque', sans-serif" }}>Profile Settings</h2>
+      </div>
+      <div className="card" style={{ padding: 32, background: 'white' }}>
         <form onSubmit={handleSave}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 24 }}>
             <div className="form-group">
@@ -55,7 +66,7 @@ export default function ProfileView({ doctor, updateDoctor, addToast }) {
             </div>
             <div className="form-group">
               <label style={{ display: 'block', marginBottom: 8, fontSize: 14, fontWeight: 600, color: '#475569' }}>Consultation Fee (₹)</label>
-              <input type="number" name="fee" value={formData.fee} onChange={handleChange} placeholder="e.g. 500" style={{ width: '100%', padding: '12px 16px', borderRadius: 12, border: '1px solid #e2e8f0', outline: 'none' }} />
+              <input type="number" name="fee" value={formData.fee} onChange={handleChange} placeholder="e.g. 150" style={{ width: '100%', padding: '12px 16px', borderRadius: 12, border: '1px solid #e2e8f0', outline: 'none' }} />
             </div>
           </div>
 

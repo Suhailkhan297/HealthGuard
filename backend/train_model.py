@@ -250,7 +250,7 @@ if __name__ == "__main__":
     acc, f1, roc = evaluate(model, Xte, yte)
     save_artifacts(model, features, le, acc, f1, roc)
 
-    print("\n✅  Training complete!")
+    print("\n  Training complete!")
     print(f"    Run the Flask app:  python backend/app.py")
     print("=" * 52)
 

@@ -5,18 +5,28 @@ import { COLORS } from './Constants'
 export default function DashboardView({ doctor, appointments, handleStatus }) {
   return (
     <div className="fade-up">
-      <div style={{
-        background:"linear-gradient(135deg, #0ea5e9 0%, #0369a1 50%, #0c4a6e 100%)",
-        borderRadius:24, padding:"28px 32px", marginBottom:28, color: 'white'
+       <div style={{
+        background: "linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%)",
+        borderRadius: 24, 
+        padding: "36px 40px", 
+        marginBottom: 28, 
+        color: 'white',
+        boxShadow: '0 12px 36px rgba(14, 165, 233, 0.18)',
+        position: 'relative',
+        overflow: 'hidden'
       }}>
-        <div style={{ fontSize:13, opacity:0.8, marginBottom:4 }}>Good morning 👋</div>
-        <h2 style={{ fontSize:24, fontWeight:700, marginBottom:6 }}>{doctor.name}</h2>
-        <div style={{ fontSize:14, opacity:0.75 }}>{doctor.spec} · SmartCare Hospital</div>
+        <div style={{ position: 'absolute', right: -30, top: -30, width: 160, height: 160, borderRadius: '50%', background: 'rgba(255,255,255,0.06)', pointerEvents: 'none' }} />
+        <div style={{ position: 'absolute', right: 70, bottom: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.04)', pointerEvents: 'none' }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ fontSize: 13.5, opacity: 0.9, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 6 }}>Welcome back 🩺</div>
+          <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 8, fontFamily: "'Bricolage Grotesque', sans-serif" }}>{doctor.name}</h2>
+          <div style={{ fontSize: 14.5, opacity: 0.85, fontWeight: 500 }}>{doctor.spec} Specialist · SmartCare Hospital</div>
+        </div>
       </div>
 
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))", gap:16, marginBottom:28 }}>
-        <StatCard label="Total Requests" value={appointments.length} sub="Lifetime" icon="📅" color="#0ea5e9" delay={1} />
-        <StatCard label="Pending" value={appointments.filter(a => a.status === 'upcoming' || a.status === 'pending').length} sub="Needs action" icon="⏳" color="#f59e0b" delay={2} />
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))", gap:20, marginBottom:28 }}>
+        <StatCard label="Total Requests" value={appointments.length} sub="Lifetime" icon="📊" color="#0ea5e9" delay={1} />
+        <StatCard label="Pending Action" value={appointments.filter(a => a.status === 'upcoming' || a.status === 'pending').length} sub="Needs action" icon="🩺" color="#0d9488" delay={2} />
         <StatCard label="Confirmed" value={appointments.filter(a => a.status === 'confirmed').length} sub="Scheduled" icon="✅" color="#10b981" delay={3} />
       </div>
 

@@ -100,7 +100,7 @@ export default function DoctorList({ setPage, setSelectedDoctor }) {
       rating: d.rating || 4.5,
       reviews: d.reviews || 0,
       exp: d.exp || 5,
-      fee: d.fee || 500,
+      fee: d.fee ? (Number(d.fee) > 300 ? (120 + (Number(d.id || 1) * 30) % 150) : Number(d.fee)) : 150,
       degree: d.degree || "MBBS",
       desc: d.desc || `Dr. ${d.name} is a dedicated ${d.spec} committed to providing expert medical care.`,
       diseases: d.diseases || [d.spec, "General Health"],

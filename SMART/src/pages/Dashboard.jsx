@@ -55,8 +55,8 @@ export default function Dashboard() {
           <div className="ds-topbar">
             <div className="ds-topbar-left" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               {!isSidebarOpen && (
-                <button className="ds-hamburger-top" onClick={() => setIsSidebarOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.4rem', display: 'flex', alignItems: 'center' }}>
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round">
+                 <button className="ds-hamburger-top" onClick={() => setIsSidebarOpen(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.4rem', display: 'flex', alignItems: 'center' }}>
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#bae6fd" strokeWidth="2.5" strokeLinecap="round">
                     <line x1="3" y1="12" x2="21" y2="12" />
                     <line x1="3" y1="6" x2="21" y2="6" />
                     <line x1="3" y1="18" x2="21" y2="18" />
@@ -65,7 +65,7 @@ export default function Dashboard() {
               )}
               <div className="ds-topbar-title">{getPageTitle()}</div>
             </div>
-            <div className="ds-topbar-right" onClick={() => setShowProfile(true)} style={{ cursor: 'pointer', padding: '0.4rem', borderRadius: '8px', transition: 'background 0.2s' }} onMouseOver={(e) => e.currentTarget.style.background = '#f1f5f9'} onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}>
+            <div className="ds-topbar-right" onClick={() => setShowProfile(true)} style={{ cursor: 'pointer', padding: '0.4rem', borderRadius: '8px', transition: 'background 0.2s', display: 'flex', alignItems: 'center', gap: '8px' }} onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'} onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}>
               <div className="ds-topbar-avatar">
                 {user?.dp ? (
                   <img src={user.dp} alt="DP" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />

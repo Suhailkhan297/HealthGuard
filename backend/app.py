@@ -1,349 +1,362 @@
-"""
-Health Risk Prediction — Flask Backend
-=======================================
-Routes:
-  POST /predict   — run disease-risk prediction
-  GET  /model-info — return accuracy / metadata
-  POST /chatbot   — health Q&A via Grok (with fallback)
-  GET  /health    — liveness check
-"""
-
-import os, json, pickle, traceback
+import os, json, pickle, traceback, datetime, urllib.parse
 import numpy as np
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, redirect, url_for
 from flask_cors import CORS
+from flask_jwt_extended import JWTManager, create_access_token
+from flask_socketio import SocketIO, emit, join_room
+from mongoengine import connect
 from dotenv import load_dotenv
-import os
+from authlib.integrations.flask_client import OAuth
+from train_model import train_model
 
+# Load environment variables
 load_dotenv()
-
-GROK_API_KEY = os.getenv("GROK_API_KEY")
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 # ────────────────────────────────────────────────
 # App setup
 # ────────────────────────────────────────────────
-app = Flask(__name__, static_folder="../frontend/static",
-            template_folder="../frontend")
-CORS(app)   # allow all origins for local dev
+app = Flask(__name__)
+
+@app.before_request
+def log_request_info():
+    print(f"[{datetime.datetime.now().isoformat()}] {request.method} {request.url}")
+app.config['SECRET_KEY'] = os.getenv("JWT_SECRET", "secret")
+app.config['JWT_SECRET_KEY'] = os.getenv("JWT_SECRET", "secret")
+app.config['JWT_ACCESS_TOKEN_EXPIRES'] = datetime.timedelta(days=7)
+
+# CORS setup to match Node.js
+CORS(app, resources={r"/*": {"origins": ["https://health-guard-eight.vercel.app", "http://localhost:5173"]}}, supports_credentials=True)
+
+# Initialize JWT
+jwt = JWTManager(app)
+
+# Custom JWT error loaders to match Node.js response structures
+@jwt.expired_token_loader
+def expired_token_callback(jwt_header, jwt_payload):
+    return jsonify({"success": False, "message": "Invalid token"}), 401
+
+@jwt.invalid_token_loader
+def invalid_token_callback(error):
+    return jsonify({"success": False, "message": "Invalid token"}), 401
+
+@jwt.unauthorized_loader
+def missing_token_callback(error):
+    return jsonify({"success": False, "message": "No token provided"}), 401
+
+
+# Initialize SocketIO
+socketio = SocketIO(app, cors_allowed_origins="*")
+
+# Initialize OAuth
+oauth = OAuth(app)
+google = oauth.register(
+    name='google',
+    client_id=os.getenv("GOOGLE_CLIENT_ID"),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    access_token_url='https://accounts.google.com/o/oauth2/token',
+    access_token_params=None,
+    authorize_url='https://accounts.google.com/o/oauth2/auth',
+    authorize_params=None,
+    api_base_url='https://www.googleapis.com/oauth2/v1/',
+    userinfo_endpoint='https://openidconnect.googleapis.com/v1/userinfo',
+    client_kwargs={'scope': 'openid email profile'},
+)
+
+github = oauth.register(
+    name='github',
+    client_id=os.getenv("GITHUB_CLIENT_ID"),
+    client_secret=os.getenv("GITHUB_CLIENT_SECRET"),
+    access_token_url='https://github.com/login/oauth/access_token',
+    access_token_params=None,
+    authorize_url='https://github.com/login/oauth/authorize',
+    authorize_params=None,
+    api_base_url='https://api.github.com/',
+    client_kwargs={'scope': 'user:email'},
+)
+
+# Database connection
+mongo_uri = os.getenv("MONGO_URI")
+if mongo_uri:
+    try:
+        connect(host=mongo_uri)
+        print("[OK] MongoDB connected successfully via mongoengine")
+    except Exception as e:
+        print(f"[ERROR] MongoDB connection error: {e}")
+else:
+    print("⚠️ MONGO_URI not found in .env file")
+
+# Import models
+from models.message import Message
+from models.user import User
+
+# Import Blueprints
+from routes.auth_routes import auth_bp
+from routes.chat_routes import chat_bp
+from routes.chatbot_routes import chatbot_bp
+
+# Register Blueprints with prefixes to match Node.js
+app.register_blueprint(auth_bp, url_prefix='/api/auth')
+app.register_blueprint(chat_bp, url_prefix='/api/chat')
+app.register_blueprint(chatbot_bp, url_prefix='/api/chatbot')
 
 # ────────────────────────────────────────────────
-# Load model on startup
+# Socket.io logic
 # ────────────────────────────────────────────────
-BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
+@socketio.on('connect')
+def handle_connect():
+    print(f'A user connected: {request.sid}')
+
+@socketio.on('join')
+def handle_join(user_id):
+    join_room(user_id)
+    print(f'User {user_id} joined their room')
+
+@socketio.on('sendMessage')
+def handle_send_message(data):
+    try:
+        senderId = data.get('senderId')
+        receiverId = data.get('receiverId')
+        text = data.get('text')
+        senderRole = data.get('senderRole')
+        senderName = data.get('senderName')
+        receiverName = data.get('receiverName')
+
+        new_msg = Message(
+            senderId=senderId,
+            receiverId=receiverId,
+            text=text,
+            senderRole=senderRole,
+            senderName=senderName,
+            receiverName=receiverName
+        )
+        new_msg.save()
+
+        msg_json = new_msg.to_json()
+        
+        # Send to receiver and sender (sync)
+        emit('receiveMessage', msg_json, room=receiverId)
+        emit('receiveMessage', msg_json, room=senderId)
+    except Exception as e:
+        print(f"Socket error: {e}")
+
+@socketio.on('disconnect')
+def handle_disconnect():
+    print('User disconnected')
+
+# ────────────────────────────────────────────────
+# OAuth Routes (replicated from Node.js)
+# ────────────────────────────────────────────────
+@app.route('/api/auth/google')
+def google_login():
+    role = request.args.get('role', 'patient')
+    redirect_uri = url_for('google_authorize', _external=True)
+    return google.authorize_redirect(redirect_uri, state=role)
+
+@app.route('/api/auth/google/callback')
+def google_authorize():
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    try:
+        token = google.authorize_access_token()
+        resp = google.get('userinfo')
+        user_info = resp.json()
+        email = user_info.get('email')
+        if not email:
+            print("[OAuth] No email found from Google")
+            return redirect(f"{frontend_url}/login?error=true")
+        email = email.lower()
+        name = user_info.get('name', 'Google User')
+        role = request.args.get('state', 'patient')
+
+        user = User.objects(email=email).first()
+        if not user:
+            user = User(name=name, email=email, password='oauth_dummy_password', role=role)
+            user.hash_password()
+            user.save()
+        
+        access_token = create_access_token(identity=str(user.id), additional_claims={"email": user.email, "role": user.role}, expires_delta=datetime.timedelta(days=7))
+        
+        return redirect(f"{frontend_url}/login?token={access_token}&role={user.role}&name={urllib.parse.quote(user.name)}&email={urllib.parse.quote(user.email)}")
+    except Exception as e:
+        print(f"[OAuth] Google auth error: {e}")
+        return redirect(f"{frontend_url}/login?error=true")
+
+@app.route('/api/auth/github')
+def github_login():
+    role = request.args.get('role', 'patient')
+    redirect_uri = url_for('github_authorize', _external=True)
+    return github.authorize_redirect(redirect_uri, state=role)
+
+@app.route('/api/auth/github/callback')
+def github_authorize():
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    try:
+        token = github.authorize_access_token()
+        resp = github.get('user/emails')
+        emails = resp.json()
+        
+        # Check if we got a valid list
+        if not isinstance(emails, list) or not emails:
+            user_resp = github.get('user')
+            user_data = user_resp.json()
+            email = user_data.get('email')
+            if not email:
+                print("[OAuth] No email found in user details from GitHub")
+                return redirect(f"{frontend_url}/login?error=true")
+        else:
+            email = next((e['email'] for e in emails if e.get('primary') and e.get('verified')), None)
+            if not email:
+                email = emails[0].get('email')
+            if not email:
+                print("[OAuth] No email found from GitHub emails")
+                return redirect(f"{frontend_url}/login?error=true")
+        
+        email = email.lower()
+        
+        user_resp = github.get('user')
+        user_data = user_resp.json()
+        name = user_data.get('name') or user_data.get('login') or 'GitHub User'
+        role = request.args.get('state', 'patient')
+
+        user = User.objects(email=email).first()
+        if not user:
+            user = User(name=name, email=email, password='oauth_dummy_password', role=role)
+            user.hash_password()
+            user.save()
+        
+        access_token = create_access_token(identity=str(user.id), additional_claims={"email": user.email, "role": user.role}, expires_delta=datetime.timedelta(days=7))
+        
+        return redirect(f"{frontend_url}/login?token={access_token}&role={user.role}&name={urllib.parse.quote(user.name)}&email={urllib.parse.quote(user.email)}")
+    except Exception as e:
+        print(f"[OAuth] GitHub auth error: {e}")
+        return redirect(f"{frontend_url}/login?error=true")
+
+
+# ────────────────────────────────────────────────
+# ML Model Loading (Keep from old app.py)
+# ────────────────────────────────────────────────
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "health_risk_model.pkl")
-META_PATH  = os.path.join(BASE_DIR, "model_meta.json")
+META_PATH = os.path.join(BASE_DIR, "model_meta.json")
 
-model_pkg  = None
+model_pkg = None
 model_meta = {}
 
 def load_model():
     global model_pkg, model_meta
-    mp = os.path.abspath(MODEL_PATH)
-    if not os.path.exists(mp):
-        print(f"Warning: Model file not found at {mp}")
-        print("   Run:  python model/train_model.py  first.")
-        return
-    with open(mp, "rb") as f:
-        model_pkg = pickle.load(f)
-    if os.path.exists(META_PATH):
-        with open(os.path.abspath(META_PATH)) as f:
-            model_meta = json.load(f)
-    print(f"Model loaded - accuracy: {model_meta.get('accuracy', '?')}")
+
+    # Auto train model if missing
+    if not os.path.exists(MODEL_PATH):
+        print("Model not found. Training new model...")
+        train_model()
+
+    try:
+        with open(MODEL_PATH, "rb") as f:
+            model_pkg = pickle.load(f)
+
+        if os.path.exists(META_PATH):
+            with open(META_PATH) as f:
+                model_meta = json.load(f)
+
+        print(f"Model loaded - accuracy: {model_meta.get('accuracy', '?')}")
+
+    except Exception as e:
+        print(f"Error loading model: {e}")
 
 load_model()
 
+# ────────────────────────────────────────────────
+# Risk Prediction Routes
+# ────────────────────────────────────────────────
+def calc_bmi(weight_kg, height_cm):
+    return round(weight_kg / ((height_cm / 100.0) ** 2), 2)
 
-# ────────────────────────────────────────────────
-# Helper — calculate BMI from weight+height
-# ────────────────────────────────────────────────
-def calc_bmi(weight_kg: float, height_cm: float) -> float:
-    height_m = height_cm / 100.0
-    return round(weight_kg / (height_m ** 2), 2)
-
-
-# ────────────────────────────────────────────────
-# Helper — build feature vector (must match train_model.py)
-# ────────────────────────────────────────────────
 def to_bool(val):
-    """Convert various inputs to 0 or 1"""
-    if val is None:
-        return 0
-    if isinstance(val, str):
-        return 1 if val.lower() in ("yes", "y", "1", "true", "on") else 0
+    if val is None: return 0
+    if isinstance(val, str): return 1 if val.lower() in ("yes", "y", "1", "true", "on") else 0
     return int(val)
 
-def build_features(data: dict) -> np.ndarray:
-    import pandas as pd
-
+def build_features(data):
     bmi = data["bmi"]
-
-    # engineered features (mirror train_model.py)
-    bmi_cat   = int(np.digitize(bmi, [18.5, 24.9, 29.9, 100]) - 1)
-    bmi_cat   = min(bmi_cat, 3)
-    pulse_p   = int(data["systolic_bp"]) - int(data["diastolic_bp"])
+    bmi_cat = min(int(np.digitize(bmi, [18.5, 24.9, 29.9, 100]) - 1), 3)
+    pulse_p = int(data["systolic_bp"]) - int(data["diastolic_bp"])
     act_score = int(data["daily_steps"]) / 1000.0
-    sleep_q   = int(6 <= float(data["sleep_hours"]) <= 9)
-    hypert    = int(int(data["systolic_bp"]) >= 130 or int(data["diastolic_bp"]) >= 80)
+    sleep_q = int(6 <= float(data["sleep_hours"]) <= 9)
+    hypert = int(int(data["systolic_bp"]) >= 130 or int(data["diastolic_bp"]) >= 80)
     high_chol = int(int(data["cholesterol"]) >= 200)
-    risk_sc   = (to_bool(data["smoker"]) + to_bool(data["alcohol"]) +
-                 to_bool(data["family_history"]) + hypert + high_chol)
-
-    # encode gender
+    risk_sc = (to_bool(data["smoker"]) + to_bool(data["alcohol"]) +
+               to_bool(data["family_history"]) + hypert + high_chol)
     gender_enc = 1 if str(data["gender"]).strip().lower() in ("male", "m", "1") else 0
 
     row = {
-        "age"              : int(data["age"]),
-        "gender"           : gender_enc,
-        "bmi"              : bmi,
-        "daily_steps"      : int(data["daily_steps"]),
-        "sleep_hours"      : float(data["sleep_hours"]),
-        "water_intake_l"   : float(data["water_intake_l"]),
-        "calories_consumed": int(data["calories_consumed"]),
-        "smoker"           : to_bool(data["smoker"]),
-        "alcohol"          : to_bool(data["alcohol"]),
-        "resting_hr"       : int(data["resting_hr"]),
-        "systolic_bp"      : int(data["systolic_bp"]),
-        "diastolic_bp"     : int(data["diastolic_bp"]),
-        "cholesterol"      : int(data["cholesterol"]),
-        "family_history"   : to_bool(data["family_history"]),
-        "bmi_category"     : bmi_cat,
-        "pulse_pressure"   : pulse_p,
-        "activity_score"   : act_score,
-        "sleep_quality"    : sleep_q,
-        "hypertension"     : hypert,
-        "high_cholesterol" : high_chol,
-        "risk_score"       : risk_sc,
+        "age": int(data["age"]), "gender": gender_enc, "bmi": bmi, "daily_steps": int(data["daily_steps"]),
+        "sleep_hours": float(data["sleep_hours"]), "water_intake_l": float(data["water_intake_l"]),
+        "calories_consumed": int(data["calories_consumed"]), "smoker": to_bool(data["smoker"]),
+        "alcohol": to_bool(data["alcohol"]), "resting_hr": int(data["resting_hr"]),
+        "systolic_bp": int(data["systolic_bp"]), "diastolic_bp": int(data["diastolic_bp"]),
+        "cholesterol": int(data["cholesterol"]), "family_history": to_bool(data["family_history"]),
+        "bmi_category": bmi_cat, "pulse_pressure": pulse_p, "activity_score": act_score,
+        "sleep_quality": sleep_q, "hypertension": hypert, "high_cholesterol": high_chol, "risk_score": risk_sc,
     }
+    return np.array([[row[f] for f in model_pkg["features"]]])
 
-    ordered_features = model_pkg["features"]
-    return np.array([[row[f] for f in ordered_features]])
-
-
-# ────────────────────────────────────────────────
-# Risk interpretation helpers
-# ────────────────────────────────────────────────
-def risk_advice(prob: float, data: dict) -> dict:
+def risk_advice(prob, data):
     level = "LOW" if prob < 0.35 else ("MEDIUM" if prob < 0.65 else "HIGH")
-
-    base_tips = [
-        "Stay hydrated — aim for 2–3 L of water daily.",
-        "Get 7–9 hours of quality sleep each night.",
-        "Aim for 8,000–10,000 steps per day.",
-        "Maintain a balanced, whole-food diet.",
-        "Schedule regular check-ups with your doctor.",
-    ]
-    high_tips = [
-        "⚠  Your risk score is elevated — consult a physician soon.",
-        "Monitor blood pressure daily if possible.",
-        "Limit alcohol and avoid smoking.",
-        "Consider a lipid panel blood test.",
-        "Follow up on family history with genetic counselling if advised.",
-    ]
+    base_tips = ["Stay hydrated.", "Get 7–9 hours sleep.", "8,000–10,000 steps.", "Balanced diet.", "Regular check-ups."]
+    high_tips = ["⚠ Consult physician.", "Monitor BP.", "Limit alcohol.", "Lipid panel test.", "Family history follow-up."]
     tips = (high_tips + base_tips[:2]) if level == "HIGH" else base_tips
-
     diseases = []
-    if int(data.get("cholesterol", 0)) >= 200 or int(data.get("systolic_bp", 0)) >= 130:
-        diseases.append("Cardiovascular Disease")
-    if float(data.get("bmi", 0)) >= 25:
-        diseases.append("Type 2 Diabetes Risk")
-    if to_bool(data.get("smoker", 0)):
-        diseases.append("Respiratory Conditions")
-    if not diseases:
-        diseases = ["No immediate concern identified"]
-
+    if int(data.get("cholesterol", 0)) >= 200 or int(data.get("systolic_bp", 0)) >= 130: diseases.append("Cardiovascular Disease")
+    if float(data.get("bmi", 0)) >= 25: diseases.append("Type 2 Diabetes Risk")
+    if to_bool(data.get("smoker", 0)): diseases.append("Respiratory Conditions")
+    if not diseases: diseases = ["No immediate concern"]
     return {"level": level, "diseases": diseases, "tips": tips}
 
+@app.route("/predict", methods=["POST"])
+def predict():
+    if model_pkg is None: return jsonify({"error": "Model not loaded"}), 503
+    try:
+        data = request.get_json(force=True)
+        # Field mapping
+        for f, b in {"weight":"weight_kg", "height":"height_cm", "water_intake":"water_intake_l", "calories":"calories_consumed"}.items():
+            if f in data and b not in data: data[b] = data[f]
+        if "bmi" not in data:
+            if all(k in data for k in ("weight_kg", "height_cm")): data["bmi"] = calc_bmi(float(data["weight_kg"]), float(data["height_cm"]))
+            else: return jsonify({"error": "Provide weight+height or bmi"}), 400
+        
+        required = ["age", "gender", "daily_steps", "sleep_hours", "water_intake_l", "calories_consumed", "smoker", "alcohol", "resting_hr", "systolic_bp", "diastolic_bp", "cholesterol", "family_history", "bmi"]
+        if any(data.get(f) == "" or f not in data for f in required): return jsonify({"error": "Missing fields"}), 400
 
-# ════════════════════════════════════════════════
-#   ROUTES
-# ════════════════════════════════════════════════
+        features = build_features(data)
+        prob = float(model_pkg["model"].predict_proba(features)[0][1])
+        advice = risk_advice(prob, data)
+        return jsonify({
+            "disease_risk": int(model_pkg["model"].predict(features)[0]),
+            "risk_probability": round(prob * 100, 1), "risk_level": advice["level"],
+            "bmi": round(data["bmi"], 2), "possible_diseases": advice["diseases"],
+            "health_tips": advice["tips"], "model_accuracy": model_meta.get("accuracy", "N/A"),
+        })
+    except Exception:
+        traceback.print_exc()
+        return jsonify({"error": "Prediction failed"}), 500
+
+@app.route("/model-info")
+def model_info():
+    return jsonify(model_meta) if model_meta else (jsonify({"error": "No metadata"}), 404)
+
+@app.route("/api/health")
+@app.route("/health")
+def health():
+    return jsonify({"success": True, "status": "ok", "model_loaded": model_pkg is not None, "timestamp": datetime.datetime.now().isoformat()})
 
 @app.route("/")
 def index():
-    return jsonify({"status": "running", "message": "Health Risk Prediction API"})
-
-
-@app.route("/health")
-def health():
-    return jsonify({"status": "ok", "model_loaded": model_pkg is not None})
-
-
-# ── /predict ────────────────────────────────────
-@app.route("/predict", methods=["POST"])
-def predict():
-    if model_pkg is None:
-        return jsonify({"error": "Model not loaded. Run training first: python train_model.py"}), 503
-
-    try:
-        data = request.get_json(force=True)
-
-        # Map frontend field names to backend field names
-        field_mapping = {
-            "weight": "weight_kg",
-            "height": "height_cm",
-            "water_intake": "water_intake_l",
-            "calories": "calories_consumed",
-        }
-        for frontend_name, backend_name in field_mapping.items():
-            if frontend_name in data and backend_name not in data:
-                data[backend_name] = data[frontend_name]
-
-        # BMI calculation - accept both weight/height and weight_kg/height_cm
-        if ("weight_kg" in data or "weight" in data) and ("height_cm" in data or "height" in data):
-            weight = float(data.get("weight_kg", data.get("weight", 70)))
-            height = float(data.get("height_cm", data.get("height", 170)))
-            data["bmi"] = calc_bmi(weight, height)
-        elif "bmi" not in data:
-            return jsonify({"error": "Provide either (weight + height) or bmi"}), 400
-
-        # Required field check
-        required = ["age", "gender", "daily_steps", "sleep_hours", "water_intake_l",
-                    "calories_consumed", "smoker", "alcohol", "resting_hr",
-                    "systolic_bp", "diastolic_bp", "cholesterol", "family_history", "bmi"]
-        missing = [f for f in required if f not in data or data[f] == ""]
-        if missing:
-            return jsonify({"error": f"Missing fields: {missing}"}), 400
-
-        features = build_features(data)
-        model    = model_pkg["model"]
-
-        pred     = int(model.predict(features)[0])
-        prob     = float(model.predict_proba(features)[0][1])
-        advice   = risk_advice(prob, data)
-
-        return jsonify({
-            "disease_risk"     : pred,
-            "risk_probability" : round(prob * 100, 1),
-            "risk_level"       : advice["level"],
-            "bmi"              : round(data["bmi"], 2),
-            "possible_diseases": advice["diseases"],
-            "health_tips"      : advice["tips"],
-            "model_accuracy"   : model_meta.get("accuracy", "N/A"),
-        })
-
-    except Exception:
-        traceback.print_exc()
-        return jsonify({"error": "Prediction failed. Check server logs."}), 500
-
-
-# ── /model-info ──────────────────────────────────
-@app.route("/model-info")
-def model_info():
-    if not model_meta:
-        return jsonify({"error": "No metadata found"}), 404
-    return jsonify(model_meta)
-FALLBACK_RESPONSES = {
-    "bmi"      : "BMI (Body Mass Index) is weight(kg) / height(m)². Normal: 18.5–24.9.",
-    "diet"     : "A balanced diet includes fruits, vegetables, lean proteins, whole grains & healthy fats.",
-    "exercise" : "Adults should aim for 150 min of moderate exercise per week (e.g., 30 min walks × 5 days).",
-    "sleep"    : "Aim for 7–9 hours of quality sleep. Poor sleep raises heart disease and diabetes risk.",
-    "cholesterol": "Keep total cholesterol below 200 mg/dL. Eat oats, fish, nuts; avoid trans fats.",
-    "blood pressure": "Normal BP is < 120/80 mmHg. Reduce salt, exercise regularly, and manage stress.",
-    "diabetes" : "Type 2 diabetes risk drops with regular exercise, healthy weight, and low-sugar diet.",
-    "smoking"  : "Smoking doubles heart disease risk. Quitting has immediate health benefits.",
-    "water"    : "Drink 2–3 litres of water daily. Hydration supports kidney, skin, and brain health.",
-    "stress"   : "Chronic stress raises BP and cortisol. Try meditation, breathing exercises, or yoga.",
-}
-
-def fallback_response(message: str) -> str:
-    msg = message.lower()
-    for kw, ans in FALLBACK_RESPONSES.items():
-        if kw in msg:
-            return ans
-    return ("I can help with questions about BMI, diet, exercise, sleep, cholesterol, "
-            "blood pressure, diabetes, smoking, hydration, or stress. "
-            "Please ask a specific health question!")
-
-
-@app.route("/chatbot", methods=["POST"])
-def chatbot():
-    data    = request.get_json(force=True)
-    message = data.get("message", "").strip()
-    if not message:
-        return jsonify({"error": "Empty message"}), 400
-
-    # Try Gemini API (Google)
-    if GOOGLE_API_KEY:
-        try:
-            # Use urllib.request (built-in) for maximum compatibility
-            import urllib.request
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={GOOGLE_API_KEY}"
-            
-            payload = {
-                "system_instruction": {
-                    "parts": [{"text": "You are a friendly health assistant. Give concise, evidence-based health advice in 2-3 sentences. Always recommend consulting a doctor for medical concerns."}]
-                },
-                "contents": [{
-                    "parts": [{"text": message}]
-                }],
-                "generationConfig": {
-                    "maxOutputTokens": 400,
-                    "temperature": 0.7,
-                }
-            }
-
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
-            
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                result = json.loads(resp.read().decode("utf-8"))
-                if "candidates" in result and result["candidates"]:
-                    reply = result["candidates"][0]["content"]["parts"][0]["text"].strip()
-                    return jsonify({"response": reply, "source": "gemini"})
-                else:
-                    print(f"Gemini API returned no candidates: {result}")
-        except Exception as e:
-            print(f"Gemini API Error: {e}")
-            if hasattr(e, 'read'):
-                print(f"Error detail: {e.read().decode()}")
-
-
-    # Try Groq API (Inference engine)
-    if GROK_API_KEY:
-        try:
-            import urllib.request
-            payload = json.dumps({
-                "model"   : "llama-3.3-70b-versatile",
-                "messages": [
-                    {"role": "system",
-                     "content": "You are a friendly health assistant. Give concise, evidence-based health advice in 2-3 sentences. Always recommend consulting a doctor for medical concerns."},
-                    {"role": "user", "content": message}
-                ],
-                "max_tokens": 400,
-            }).encode()
-
-            req = urllib.request.Request(
-                "https://api.groq.com/openai/v1/chat/completions",
-                data    = payload,
-                headers = {
-                    "Content-Type" : "application/json",
-                    "Authorization": f"Bearer {GROK_API_KEY}",
-                },
-                method  = "POST"
-            )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                result = json.loads(resp.read())
-            reply = result["choices"][0]["message"]["content"].strip()
-            return jsonify({"response": reply, "source": "groq"})
-        except Exception as e:
-            print(f"Groq API error: {e}")
-            if hasattr(e, 'read'):
-                print(f"Groq detail: {e.read().decode()}")
-
-    # Fallback
-    return jsonify({
-        "response": fallback_response(message),
-        "source"  : "fallback",
-        "note"    : "API not connected — set GROK_API_KEY env var for live responses."
-    })
-
-
-# ────────────────────────────────────────────────
+    return jsonify({"status": "running", "message": "Smart Healthcare System - Unified Flask API"})
 if __name__ == "__main__":
-    print("\n" + "=" * 50)
-    print("  Health Risk Prediction - Flask API")
-    print("  http://127.0.0.1:5000")
-    print("=" * 50 + "\n")
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    port = int(os.environ.get("PORT", 7860))
 
+    socketio.run(
+        app,
+        host="0.0.0.0",
+        port=port,
+        debug=False
+    )

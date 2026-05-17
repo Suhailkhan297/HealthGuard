@@ -3,11 +3,13 @@
  * Centralized file for managing backend URLs
  */
 
-// Deployment URL
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5001";
-// Local Development URLs (for reference)
-// export const API_BASE_URL = 'http://localhost:5001'; // Node Server
-// export const FLASK_BASE_URL = 'http://localhost:5000'; // Flask Server (ML)
+// Centralized API Base URL sourced from Vite Environment variables, falling back to Hugging Face production backend
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://suhailkhan297-healthguardbackend.hf.space";
 
-// If you want to use environment variables (Best Practice):
-// export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://healthguard-92hg.onrender.com';
+/**
+ * Socket.io Connection Helper Example:
+ * If real-time sockets are enabled on the client side in the future:
+ * 
+ * import { io } from 'socket.io-client';
+ * const socket = io(import.meta.env.VITE_API_BASE_URL || API_BASE_URL);
+ */

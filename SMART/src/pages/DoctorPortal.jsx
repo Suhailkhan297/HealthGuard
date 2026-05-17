@@ -59,52 +59,156 @@ export default function DoctorPortal() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f8fafc' }}>
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)' }}>
       {/* Sidebar */}
-      <aside style={{ width: 260, background: 'white', borderRight: '1px solid #e2e8f0', padding: 24, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 40 }}>
-          <div style={{ width: 32, height: 32, background: 'linear-gradient(135deg, #0ea5e9, #10b981)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold' }}>+</div>
-          <span style={{ fontWeight: 'bold', color: '#0369a1' }}>Doctor Portal</span>
+      <aside style={{ 
+        width: 280, 
+        height: '100vh',
+        background: 'linear-gradient(180deg, #0c1f4a 0%, #133169 100%)', 
+        padding: '30px 24px', 
+        display: 'flex', 
+        flexDirection: 'column',
+        boxShadow: '4px 0 24px rgba(12, 31, 74, 0.15)',
+        flexShrink: 0
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 40 }}>
+          <div style={{ 
+            width: 38, 
+            height: 38, 
+            background: 'linear-gradient(135deg, #0ea5e9, #10b981)', 
+            borderRadius: 12, 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            color: 'white', 
+            fontWeight: 'bold',
+            fontSize: 20,
+            boxShadow: '0 4px 12px rgba(14, 165, 233, 0.3)',
+            animation: 'pulseGlow 2s infinite ease-in-out'
+          }}>+</div>
+          <span style={{ fontWeight: 800, fontSize: 16, color: '#bae6fd', fontFamily: "'Bricolage Grotesque', sans-serif", letterSpacing: '0.02em' }}>Doctor Portal</span>
         </div>
 
-        <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {[
-            { id: 'dashboard', label: 'Dashboard' },
-            { id: 'appointments', label: 'Appointments' },
-            { id: 'recommendations', label: 'Recommendations' },
-            { id: 'messages', label: 'Messages' },
-            { id: 'notifications', label: 'Notifications' },
-            { id: 'profile', label: 'Profile Settings' },
+            { id: 'dashboard', label: '📊 Dashboard' },
+            { id: 'appointments', label: '📅 Appointments' },
+            { id: 'recommendations', label: '💡 Smart Recommendations' },
+            { id: 'messages', label: '💬 Messages' },
+            { id: 'notifications', label: '🔔 Notifications' },
+            { id: 'profile', label: '⚙️ Profile Settings' },
           ].map(item => (
-            <button key={item.id} onClick={() => setView(item.id)} style={{ padding: '12px 16px', border: 'none', background: view === item.id ? '#f0f9ff' : 'transparent', color: view === item.id ? '#0ea5e9' : '#64748b', borderRadius: 12, textAlign: 'left', cursor: 'pointer', fontWeight: 600 }}>{item.label}</button>
+            <button 
+              key={item.id} 
+              onClick={() => setView(item.id)} 
+              className={`nav-btn ${view === item.id ? 'active' : ''}`}
+              style={{ 
+                padding: '14px 18px', 
+                border: 'none', 
+                background: view === item.id ? 'linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%)' : 'transparent', 
+                color: view === item.id ? '#ffffff' : '#93c5fd', 
+                borderRadius: 14, 
+                textAlign: 'left', 
+                cursor: 'pointer', 
+                fontWeight: 700,
+                fontSize: '13.5px',
+                transition: 'all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)',
+                boxShadow: view === item.id ? '0 6px 18px rgba(14, 165, 233, 0.35)' : 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}
+            >
+              {item.label}
+            </button>
           ))}
         </nav>
 
-        <div style={{ marginTop: 'auto', paddingTop: 20, borderTop: '1px solid #f1f5f9' }}>
-           <div style={{ marginBottom: 15, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Avatar initials={doctor.name?.charAt(0)} color="#0ea5e9" size={36} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>{doctor.name}</div>
-                <div style={{ fontSize: 11, color: '#64748b' }}>{doctor.spec}</div>
+        <div style={{ marginTop: 'auto', paddingTop: 24, borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
+           <div style={{ marginBottom: 18, display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ position: 'relative' }}>
+                <Avatar initials={doctor.name?.charAt(0)} color="#38bdf8" size={40} />
+                <div style={{ position: 'absolute', bottom: -2, right: -2, width: 12, height: 12, background: '#10b981', borderRadius: '50%', border: '2px solid #0c1f4a' }} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{doctor.name}</div>
+                <div style={{ fontSize: 11, color: '#93c5fd', fontWeight: 600 }}>{doctor.spec}</div>
               </div>
            </div>
-           <button onClick={() => { logout(); navigate('/'); }} style={{ width: '100%', padding: '10px', background: '#fee2e2', color: '#ef4444', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}>Logout</button>
+           <button 
+             onClick={() => { logout(); navigate('/'); }} 
+             className="logout-btn"
+             style={{ 
+               width: '100%', 
+               padding: '12px', 
+               background: '#fee2e2', 
+               color: '#ef4444', 
+               border: 'none', 
+               borderRadius: 12, 
+               cursor: 'pointer', 
+               fontWeight: 700, 
+               fontSize: '13px',
+               transition: 'all 0.2s ease',
+               boxShadow: '0 4px 12px rgba(239, 68, 68, 0.08)'
+             }}
+           >
+             🚪 Logout
+           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main style={{ flex: 1, padding: '40px', overflowY: 'auto' }}>
+      <main style={{ flex: 1, height: '100vh', padding: '40px 48px', overflowY: 'auto' }}>
         {renderContent()}
       </main>
 
       <style>{`
-        .fade-up { animation: fadeUp 0.5s ease-out; }
+        .fade-up { 
+          animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
+        }
         @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(20px); }
+          from { opacity: 0; transform: translateY(24px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        .card-lift:hover { transform: translateY(-5px); transition: 0.3s; }
-        .card { background: white; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        @keyframes pulseGlow {
+          0%, 100% { transform: scale(1); box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3); }
+          50% { transform: scale(1.05); box-shadow: 0 4px 20px rgba(20, 184, 166, 0.5); }
+        }
+        .nav-btn {
+          transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .nav-btn:hover:not(.active) {
+          background: rgba(255, 255, 255, 0.08) !important;
+          color: #bae6fd !important;
+          transform: translateX(6px);
+        }
+        .nav-btn:active {
+          transform: scale(0.97);
+        }
+        .logout-btn:hover {
+          background: #ef4444 !important;
+          color: white !important;
+          box-shadow: 0 6px 16px rgba(239, 68, 68, 0.25) !important;
+          transform: translateY(-2px);
+        }
+        .logout-btn:active {
+          transform: translateY(0) scale(0.98);
+        }
+        
+        /* Premium Card styling across all doctor portal pages */
+        .card { 
+          background: white; 
+          border-radius: 24px !important; 
+          box-shadow: 0 10px 25px rgba(14, 165, 233, 0.03), 0 2px 8px rgba(0, 0, 0, 0.02) !important; 
+          border: 1px solid rgba(14, 165, 233, 0.05) !important;
+          transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+          overflow: hidden;
+        }
+        .card:hover {
+          transform: translateY(-6px);
+          box-shadow: 0 20px 40px rgba(14, 165, 233, 0.08), 0 4px 12px rgba(14, 165, 233, 0.03) !important;
+          border-color: rgba(14, 165, 233, 0.15) !important;
+        }
       `}</style>
     </div>
   )

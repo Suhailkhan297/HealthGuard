@@ -188,9 +188,10 @@ export default function Chatbot() {
       console.error('Chatbot fetch error:', err)
       const botEntry = {
         id: Date.now() + 1, role: 'bot',
-        text: "⚠️ I can't connect to the backend right now. Please ensure the Flask server is running on port 5000.\n\nIn the meantime, here's a general health tip: **Stay hydrated** — drink 8–10 glasses of water daily, sleep 7–8 hours, and exercise at least 30 minutes daily for good health! 🌿",
+        text: "⚠️ I can't connect to the backend right now. Please ensure the API backend is online.\n\nIn the meantime, here's a general health tip: **Stay hydrated** — drink 8–10 glasses of water daily, sleep 7–8 hours, and exercise at least 30 minutes daily for good health! 🌿",
         time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
       }
+
       setMessages(m => [...m, botEntry])
     }
     setLoading(false)

@@ -27,7 +27,7 @@ export default function Home() {
               <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
             </svg>
           </div>
-          Smart Healthcare System
+          HealthGuard
         </a>
         <div className="nav-links" style={{ display: user ? 'none' : 'flex' }}>
           <button className="nav-btn nav-ghost" onClick={handleSignIn}>Sign In</button>
@@ -55,7 +55,7 @@ export default function Home() {
                 </div>
                 Trusted by 50,000+ patients nationwide
               </div>
-              <h1 className="hero-title">Welcome to<br /><span>Smart Healthcare System</span></h1>
+              <h1 className="hero-title">Welcome to<br /><span>HealthGuard</span></h1>
               <p className="hero-desc">Your complete digital health companion. Manage appointments, access medical records, consult top specialists, and monitor your wellness — all in one secure and easy-to-use platform.</p>
               <div className="hero-btns">
                 <button className="btn-primary" onClick={handleGetStarted}>Get Started Free</button>
@@ -125,15 +125,15 @@ export default function Home() {
 
         <section className="cta-section">
           <h2 className="cta-title">Your Health, Our Priority</h2>
-          <p className="cta-desc">Join thousands of patients who trust Smart Healthcare System for a better, smarter, and healthier life.</p>
+          <p className="cta-desc">Join thousands of patients who trust HealthGuard for a better, smarter, and healthier life.</p>
           <button className="btn-cta" onClick={handleGetStarted}>Create Free Account</button>
         </section>
 
 
 
         <footer>
-          <div className="f-logo">Smart Healthcare System</div>
-          <div className="f-copy">© 2025 Smart Healthcare System. All rights reserved.</div>
+          <div className="f-logo">HealthGuard</div>
+          <div className="f-copy">© 2025 HealthGuard. All rights reserved.</div>
         </footer>
       </div>
     </>

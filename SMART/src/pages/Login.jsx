@@ -99,7 +99,7 @@ export default function Login() {
               <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
             </svg>
           </div>
-          Smart Healthcare System
+          HealthGuard
         </a>
       </nav>
 
@@ -111,7 +111,7 @@ export default function Login() {
           <div className="al-inner">
             <div className="al-brand">
               <div className="al-brand-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg></div>
-              <span className="al-brand-name">Smart Healthcare System</span>
+              <span className="al-brand-name">HealthGuard</span>
             </div>
             <h2 className="al-title">{role === 'patient' ? 'Welcome back to your health portal' : 'Welcome to the Professional Portal'}</h2>
             <p className="al-desc">{role === 'patient' ? 'Sign in to access your medical dashboard, upcoming appointments, and health records.' : 'Access patient records, manage your schedule, and provide expert care.'}</p>
